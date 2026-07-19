@@ -1,0 +1,62 @@
+config {
+  hasOutput: true,
+  type: "operations",
+  schema: dataform.projectConfig.vars.RAW_DATA,
+  name: "valeurs_foncieres",
+  tags: ["LOAD_DATA"]
+}
+
+LOAD DATA OVERWRITE ${ self() }
+(
+    identifiant_de_document     STRING OPTIONS(description="Identifiant unique du document de mutation.")
+  , reference_document           STRING OPTIONS(description="Référence du document.")
+  , c_1_articles_cgi             STRING OPTIONS(description="1er article du Code Général des Impôts associé.")
+  , c_2_articles_cgi             STRING OPTIONS(description="2e article du Code Général des Impôts associé.")
+  , c_3_articles_cgi             STRING OPTIONS(description="3e article du Code Général des Impôts associé.")
+  , c_4_articles_cgi             STRING OPTIONS(description="4e article du Code Général des Impôts associé.")
+  , c_5_articles_cgi             STRING OPTIONS(description="5e article du Code Général des Impôts associé.")
+  , no_disposition               STRING OPTIONS(description="Numéro de disposition de la mutation.")
+  , date_mutation                STRING OPTIONS(description="Date de la mutation au format JJ/MM/AAAA (brut, à parser en staging).")
+  , nature_mutation               STRING OPTIONS(description="Nature de la mutation (ex: Vente).")
+  , valeur_fonciere               STRING OPTIONS(description="Valeur foncière de la transaction, format brut avec virgule décimale (ex: 468000,00).")
+  , no_voie                       STRING OPTIONS(description="Numéro de la voie.")
+  , b_t_q                         STRING OPTIONS(description="Indice de répétition Bis/Ter/Quater.")
+  , type_de_voie                  STRING OPTIONS(description="Type de voie (RUE, AVENUE, etc.).")
+  , code_voie                     STRING OPTIONS(description="Code de la voie.")
+  , voie                          STRING OPTIONS(description="Nom de la voie.")
+  , code_postal                   STRING OPTIONS(description="Code postal.")
+  , commune                       STRING OPTIONS(description="Nom de la commune.")
+  , code_departement              STRING OPTIONS(description="Code département (ex: 01, 2A, 2B).")
+  , code_commune                  STRING OPTIONS(description="Code commune INSEE.")
+  , prefixe_de_section             STRING OPTIONS(description="Préfixe de section cadastrale.")
+  , section                       STRING OPTIONS(description="Section cadastrale.")
+  , no_plan                       STRING OPTIONS(description="Numéro de plan cadastral.")
+  , no_volume                     STRING OPTIONS(description="Numéro de volume.")
+  , c_1er_lot                     STRING OPTIONS(description="Numéro du 1er lot de copropriété.")
+  , surface_carrez_du_1er_lot     STRING OPTIONS(description="Surface Carrez du 1er lot, format brut avec virgule décimale.")
+  , c_2eme_lot                    STRING OPTIONS(description="Numéro du 2e lot de copropriété.")
+  , surface_carrez_du_2eme_lot    STRING OPTIONS(description="Surface Carrez du 2e lot, format brut avec virgule décimale.")
+  , c_3eme_lot                    STRING OPTIONS(description="Numéro du 3e lot de copropriété.")
+  , surface_carrez_du_3eme_lot    STRING OPTIONS(description="Surface Carrez du 3e lot, format brut avec virgule décimale.")
+  , c_4eme_lot                    STRING OPTIONS(description="Numéro du 4e lot de copropriété.")
+  , surface_carrez_du_4eme_lot    STRING OPTIONS(description="Surface Carrez du 4e lot, format brut avec virgule décimale.")
+  , c_5eme_lot                    STRING OPTIONS(description="Numéro du 5e lot de copropriété.")
+  , surface_carrez_du_5eme_lot    STRING OPTIONS(description="Surface Carrez du 5e lot, format brut avec virgule décimale.")
+  , nombre_de_lots                STRING OPTIONS(description="Nombre de lots de copropriété.")
+  , code_type_local               STRING OPTIONS(description="Code du type de local.")
+  , type_local                    STRING OPTIONS(description="Type de local (Maison, Appartement, Dépendance, etc.).")
+  , identifiant_local             STRING OPTIONS(description="Identifiant du local.")
+  , surface_reelle_bati           STRING OPTIONS(description="Surface réelle bâtie en m², format brut.")
+  , nombre_pieces_principales     STRING OPTIONS(description="Nombre de pièces principales.")
+  , nature_culture                STRING OPTIONS(description="Nature de la culture du terrain.")
+  , nature_culture_speciale       STRING OPTIONS(description="Nature de culture spéciale du terrain.")
+  , surface_terrain               STRING OPTIONS(description="Surface du terrain en m², format brut.")
+)
+FROM FILES (
+  format = "CSV",
+  field_delimiter = "|",
+  skip_leading_rows = 1,
+  allow_jagged_rows = true,
+  quote = "",
+  uris = ["gs://${ dataform.projectConfig.vars.LOAD_GCS_BUCKET }/valeurs-foncieres/ValeursFoncieres-2025.csv"]
+);
