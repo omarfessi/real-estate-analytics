@@ -1,0 +1,85 @@
+config {
+  type: "table",
+  schema: dataform.projectConfig.vars.STAGING,
+  name: "valeurs_foncieres",
+  tags: ["STAGING"],
+  description: "Table de staging : typage et nettoyage de la table brute valeurs_foncieres.",
+  columns: {
+    id_transaction: "Clé de substitution reconstituée pour identifier une transaction unique (identifiant_de_document/reference_document étant vides dans cet export). Basée sur date + no_disposition + valeur_fonciere + commune.",
+    no_disposition: "Numéro de disposition : identifie une transaction distincte à l'intérieur d'un même acte notarié.",
+    date_mutation: "Date de la mutation, convertie en DATE.",
+    nature_mutation: "Nature de la mutation (Vente, Echange, Expropriation, etc.).",
+    valeur_fonciere: "Valeur foncière de la transaction, convertie en FLOAT64.",
+    adresse_complete: "Adresse reconstituée : numéro + indice B/T/Q + type de voie + nom de voie.",
+    code_postal: "Code postal (gardé en STRING pour préserver le zéro initial).",
+    commune: "Nom de la commune.",
+    code_insee: "Code INSEE complet de la commune (departement + commune sur 3 chiffres).",
+    code_departement: "Code département (ex: 01, 2A, 2B).",
+    section_cadastrale: "Section cadastrale.",
+    no_plan: "Numéro de plan cadastral (parcelle).",
+    id_parcelle: "Identifiant cadastral complet reconstitué : departement + commune + section + no_plan.",
+    nombre_de_lots: "Nombre de lots de copropriété concernés par cette ligne.",
+    code_type_local: "Code du type de local.",
+    type_local: "Type de local (Maison, Appartement, Dépendance, Local industriel...).",
+    surface_reelle_bati: "Surface réelle bâtie en m², convertie en INT64.",
+    nombre_pieces_principales: "Nombre de pièces principales, converti en INT64.",
+    nature_culture: "Code nature de culture du terrain (J=jardin, S=sol, AG=agricole, etc.).",
+    nature_culture_speciale: "Sous-catégorie de nature de culture, quand renseignée.",
+    surface_terrain: "Surface du terrain en m², convertie en INT64.",
+  },
+  assertions: {
+    nonNull: ["date_mutation", "nature_mutation", "commune"],
+  }
+}
+
+SELECT
+    -- Clé de substitution : notre proxy pour identifier une transaction unique
+    TO_HEX(MD5(CONCAT(
+      COALESCE(date_mutation, ''), '|',
+      COALESCE(no_disposition, ''), '|',
+      COALESCE(valeur_fonciere, ''), '|',
+      COALESCE(commune, '')
+    ))) AS id_transaction
+
+  , no_disposition
+
+  , SAFE.PARSE_DATE('%d/%m/%Y', date_mutation) AS date_mutation
+
+  , nature_mutation
+
+  , SAFE_CAST(REPLACE(valeur_fonciere, ',', '.') AS FLOAT64) AS valeur_fonciere
+
+  -- Adresse reconstituée en une seule chaîne lisible
+  , NULLIF(TRIM(CONCAT(
+      COALESCE(no_voie, ''), ' ',
+      COALESCE(b_t_q, ''), ' ',
+      COALESCE(type_de_voie, ''), ' ',
+      COALESCE(voie, '')
+    )), '') AS adresse_complete
+
+  , code_postal
+  , commune
+
+  -- Code INSEE complet : departement + commune sur 3 chiffres (ex: 01 + 158 -> 01158)
+  , CONCAT(code_departement, LPAD(code_commune, 3, '0')) AS code_insee
+
+  , code_departement
+  , section AS section_cadastrale
+  , no_plan
+
+  -- Identifiant de parcelle cadastrale reconstitué
+  , CONCAT(code_departement, '-', code_commune, '-', section, '-', no_plan) AS id_parcelle
+
+  , SAFE_CAST(nombre_de_lots AS INT64) AS nombre_de_lots
+
+  , code_type_local
+  , type_local
+
+  , SAFE_CAST(surface_reelle_bati AS INT64) AS surface_reelle_bati
+  , SAFE_CAST(nombre_pieces_principales AS INT64) AS nombre_pieces_principales
+
+  , nature_culture
+  , nature_culture_speciale
+  , SAFE_CAST(surface_terrain AS INT64) AS surface_terrain
+
+FROM ${ref(dataform.projectConfig.vars.RAW_DATA,"valeurs_foncieres")}

@@ -1,0 +1,11 @@
+defaultProject: fantasy-open-analytics
+defaultLocation: europe-west9
+defaultDataset: dataform
+defaultAssertionDataset: dataform_assertions
+dataformCoreVersion: 3.0.52
+vars:
+  RAW_DATA: "raw_analytics"
+  STAGING: "staging_analytics"
+  LOAD_GCS_BUCKET: "raw_analytics_immo"
+
+
